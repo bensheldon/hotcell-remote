@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "hot_cell/remote/transports/http"
+require "hot_cell/remote/tls"
 
 class HttpTransportTest < ActiveSupport::TestCase
   test "raises a transient failure when the service is unreachable" do
@@ -95,11 +96,49 @@ class HttpTransportTest < ActiveSupport::TestCase
     end
   end
 
+  test "accepts a self-signed https service only when told not to verify it" do
+    reply = "#{HotCell::Response.ok(result: { tls: true }).to_line}\n"
+
+    with_http_server(reply:, tls: true, verify_tls: false) do |transport, cell|
+      response = transport.call(cell, HotCell::Request.new(op: "example").to_line, [])
+      assert_equal({ tls: true }, response.result)
+    end
+
+    with_http_server(reply:, tls: true) do |transport, cell|
+      response = transport.call(cell, HotCell::Request.new(op: "example").to_line, [])
+      assert_equal "unavailable", response.failure.code
+    end
+  end
+
+  test "verifies an https service against the given certificate authority" do
+    reply = "#{HotCell::Response.ok(result: { tls: true }).to_line}\n"
+    ca = HotCell::Remote::TLS.self_signed("127.0.0.1")
+    other = HotCell::Remote::TLS.self_signed("127.0.0.1")
+
+    with_http_server(reply:, tls: ca, ca_cert: ca[:cert]) do |transport, cell|
+      response = transport.call(cell, HotCell::Request.new(op: "example").to_line, [])
+      assert_equal({ tls: true }, response.result)
+    end
+
+    with_http_server(reply:, tls: ca, ca_cert: other[:cert]) do |transport, cell|
+      response = transport.call(cell, HotCell::Request.new(op: "example").to_line, [])
+      assert_equal "unavailable", response.failure.code
+    end
+  end
+
   private
 
-  def with_http_server(reply:, timeout: 2)
+  def with_http_server(reply:, timeout: 2, tls: false, ca_cert: nil, verify_tls: true)
     server = TCPServer.new("127.0.0.1", 0)
-    transport = HotCell::Remote::Transports::Http.new("http://127.0.0.1:#{server.addr[1]}")
+    url = "#{tls ? 'https://127.0.0.1' : 'http://127.0.0.1'}:#{server.addr[1]}"
+    transport = HotCell::Remote::Transports::Http.new(url, ca_cert:, verify_tls:)
+    if tls
+      context = OpenSSL::SSL::SSLContext.new
+      certificate = tls == true ? HotCell::Remote::TLS.self_signed : tls
+      context.cert = OpenSSL::X509::Certificate.new(certificate[:cert])
+      context.key = OpenSSL::PKey.read(certificate[:key])
+      server = OpenSSL::SSL::SSLServer.new(server, context)
+    end
     cell = HotCell::Cell.new("http-test", dir: "/unused", timeout:)
     socket = nil
     worker = Thread.new do
@@ -114,7 +153,7 @@ class HttpTransportTest < ActiveSupport::TestCase
       else
         socket.write("HTTP/1.1 200 OK\r\nContent-Length: #{reply.bytesize}\r\n\r\n#{reply}")
       end
-    rescue IOError, SystemCallError
+    rescue IOError, SystemCallError, OpenSSL::SSL::SSLError
       nil
     ensure
       socket&.close unless socket&.closed?

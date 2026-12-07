@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "net/http"
+require "openssl"
 require "timeout"
 
 module HotCell
@@ -12,9 +13,14 @@ module HotCell
       class Http
         class DeadlineExceeded < Timeout::Error; end
 
-        def initialize(url, secret: nil)
+        # An https service's certificate must chain to +ca_cert+ (PEM) when it's given, or to the system's
+        # certificate authorities. With +verify_tls+ false, the connection is encrypted but accepts any
+        # certificate, such as the service's self-signed one on a private network.
+        def initialize(url, secret: nil, ca_cert: nil, verify_tls: true)
           @uri = URI(url)
           @secret = secret
+          @verify_mode = verify_tls ? OpenSSL::SSL::VERIFY_PEER : OpenSSL::SSL::VERIFY_NONE
+          @cert_store = OpenSSL::X509::Store.new.tap { |store| store.add_cert(OpenSSL::X509::Certificate.new(ca_cert)) } if ca_cert
         end
 
         def call(cell, line, descriptors, socket: cell.work_socket, timeout: cell.timeout)
@@ -45,7 +51,7 @@ module HotCell
           form = [["request", line]] + inputs.each_with_index.map { |input, index| ["input#{index}", input.to_io, { filename: "input#{index}" }] }
           request.set_form(form, "multipart/form-data")
 
-          Net::HTTP.start(@uri.host, @uri.port, use_ssl: @uri.scheme == "https", open_timeout: 5, read_timeout: timeout) do |http|
+          Net::HTTP.start(@uri.host, @uri.port, use_ssl: @uri.scheme == "https", verify_mode: @verify_mode, cert_store: @cert_store, open_timeout: 5, read_timeout: timeout) do |http|
             http.max_retries = 0
             result = nil
             http.request(request) { |response| result = yield(response) }
