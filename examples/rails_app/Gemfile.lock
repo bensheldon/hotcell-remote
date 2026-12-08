@@ -1,7 +1,6 @@
 GIT
   remote: https://github.com/bensheldon/hotcell-remote.git
   revision: cc758bc41cb4e12ac2d1c23bdfbd23a976daa877
-  branch: main
   specs:
     hotcell-remote (0.1.0)
       hotcell-client (>= 1.2)

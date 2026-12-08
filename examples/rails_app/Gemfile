@@ -8,7 +8,7 @@ gem "sqlite3"
 # The application and the service. The application sends requests with Hot Cell's client; the service's
 # gateway is a Rack app on Puma.
 group :default, :hotcell do
-  gem "hotcell-remote", github: "bensheldon/hotcell-remote", branch: "main"
+  gem "hotcell-remote", github: "bensheldon/hotcell-remote"
   gem "puma"
 end
 
