@@ -13,7 +13,7 @@ Gem::Specification.new do |spec|
 
   spec.files = Dir["lib/**/*", "examples/**/*", "README.md", "LICENSE"]
 
-  spec.required_ruby_version = ">= 3.3"
+  spec.required_ruby_version = ">= 4.0"
   spec.add_dependency "hotcell-client", ">= 1.2"
   spec.add_dependency "rack", ">= 3"
   spec.metadata["rubygems_mfa_required"] = "true"
