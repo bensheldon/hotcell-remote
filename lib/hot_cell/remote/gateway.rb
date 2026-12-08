@@ -24,7 +24,7 @@ module HotCell
 
       def initialize(cell, secret: nil, keepalive: KEEPALIVE)
         @cell = cell
-        @secret = secret.to_s.strip.empty? ? nil : secret
+        @secrets = secret.to_s.split(",").map(&:strip).reject(&:empty?)
         @keepalive = keepalive
         @transport = HotCell::Transport::Socket.new
       end
@@ -45,7 +45,10 @@ module HotCell
       private
 
       def authorized?(request)
-        @secret.nil? || ::Rack::Utils.secure_compare(request.get_header("HTTP_AUTHORIZATION").to_s, "#{SECRET_SCHEME} #{@secret}")
+        return true if @secrets.empty?
+
+        authorization = request.get_header("HTTP_AUTHORIZATION").to_s
+        @secrets.map { |secret| ::Rack::Utils.secure_compare(authorization, "#{SECRET_SCHEME} #{secret}") }.any?
       end
 
       def line(request)

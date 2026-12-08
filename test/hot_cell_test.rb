@@ -23,6 +23,7 @@ class HotCellTest < ActiveSupport::TestCase
     @url = url
 
     HotCell.register "remote", dir: "/hotcell-remote/remote", transport: HotCell::Remote::Transports::Http.new(url, secret: "s3cret"), timeout: 75
+    HotCell.register "rotating-secret", dir: "/hotcell-remote/rotating-secret", transport: HotCell::Remote::Transports::Http.new(url, secret: "s3cret, wrong"), timeout: 75
     HotCell.register "wrong-secret", dir: "/hotcell-remote/wrong-secret", transport: HotCell::Remote::Transports::Http.new(url, secret: "wrong"), timeout: 75
   end
 
@@ -74,6 +75,10 @@ class HotCellTest < ActiveSupport::TestCase
 
   test "relays control requests" do
     assert_includes HotCell.cell("remote").describe.fetch(:operations), "text.reverse"
+  end
+
+  test "sends only the first of comma-separated secrets" do
+    assert_includes HotCell.cell("rotating-secret").describe.fetch(:operations), "text.reverse"
   end
 
   test "refuses a request with the wrong secret" do

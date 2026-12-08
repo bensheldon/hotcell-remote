@@ -18,7 +18,7 @@ module HotCell
         # certificate, such as the service's self-signed one on a private network.
         def initialize(url, secret: nil, ca_cert: nil, verify_tls: true)
           @uri = URI(url)
-          @secret = secret
+          @secret = secret.to_s.split(",").map(&:strip).find { |value| !value.empty? }
           @verify_mode = verify_tls ? OpenSSL::SSL::VERIFY_PEER : OpenSSL::SSL::VERIFY_NONE
           @cert_store = OpenSSL::X509::Store.new.tap { |store| store.add_cert(OpenSSL::X509::Certificate.new(ca_cert)) } if ca_cert
         end
