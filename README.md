@@ -314,23 +314,21 @@ platform allows it, too: on Heroku, its URL is public.
 ### TLS
 
 The bearer secret and the uploads cross the network, so on a private network that doesn't encrypt traffic itself,
-serve the service over HTTPS. `HotCell::Remote::TLS.certificate` picks the service's certificate from its
-environment, and its Puma config binds with it:
+serve the service over HTTPS. Bind Puma with a certificate from a private certificate authority, passed in the
+service's environment as PEM, and set `HOTCELL_REMOTE_CA_CERT` on the application to that authority's certificate,
+so the application verifies the service:
 
 ```ruby
-require "hot_cell/remote/tls"
-
-if (tls = HotCell::Remote::TLS.certificate)
-  ssl_bind "0.0.0.0", ENV.fetch("PORT", "8080"), cert_pem: tls[:cert], key_pem: tls[:key]
-else
+if ENV.fetch("TLS_CERT", "").strip.empty?
   port ENV.fetch("PORT", "8080")
+else
+  ssl_bind "0.0.0.0", ENV.fetch("PORT", "8080"), cert_pem: ENV.fetch("TLS_CERT"), key_pem: ENV.fetch("TLS_KEY")
 end
 ```
 
-| Service | Application | Result |
-| --- | --- | --- |
-| `TLS_CERT` and `TLS_KEY` from a private certificate authority | `HOTCELL_REMOTE_CA_CERT` set to that authority's certificate | Encrypted, and the application verifies the service |
-| `TLS_SELF_SIGNED=true`, a new certificate each boot | `HOTCELL_REMOTE_VERIFY_TLS=false` | Encrypted, without verifying the service |
+To encrypt without verifying the service, add the [`localhost`](https://github.com/socketry/localhost) gem to the
+service's bundle and call `ssl_bind` without a certificate: Puma then makes a self-signed one. Set
+`HOTCELL_REMOTE_VERIFY_TLS=false` on the application.
 
 Point `HOTCELL_REMOTE_URL` at `https://…` with the certificate's name as the host. Puma needs OpenSSL's headers
 (`libssl-dev`) when it's installed, or it can't serve HTTPS.

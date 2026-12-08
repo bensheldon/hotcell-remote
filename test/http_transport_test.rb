@@ -2,7 +2,6 @@
 
 require "test_helper"
 require "hot_cell/remote/transports/http"
-require "hot_cell/remote/tls"
 
 class HttpTransportTest < ActiveSupport::TestCase
   test "raises a transient failure when the service is unreachable" do
@@ -112,8 +111,8 @@ class HttpTransportTest < ActiveSupport::TestCase
 
   test "verifies an https service against the given certificate authority" do
     reply = "#{HotCell::Response.ok(result: { tls: true }).to_line}\n"
-    ca = HotCell::Remote::TLS.self_signed("127.0.0.1")
-    other = HotCell::Remote::TLS.self_signed("127.0.0.1")
+    ca = self_signed_certificate("127.0.0.1")
+    other = self_signed_certificate("127.0.0.1")
 
     with_http_server(reply:, tls: ca, ca_cert: ca[:cert]) do |transport, cell|
       response = transport.call(cell, HotCell::Request.new(op: "example").to_line, [])
@@ -134,7 +133,7 @@ class HttpTransportTest < ActiveSupport::TestCase
     transport = HotCell::Remote::Transports::Http.new(url, ca_cert:, verify_tls:)
     if tls
       context = OpenSSL::SSL::SSLContext.new
-      certificate = tls == true ? HotCell::Remote::TLS.self_signed : tls
+      certificate = tls == true ? self_signed_certificate : tls
       context.cert = OpenSSL::X509::Certificate.new(certificate[:cert])
       context.key = OpenSSL::PKey.read(certificate[:key])
       server = OpenSSL::SSL::SSLServer.new(server, context)
