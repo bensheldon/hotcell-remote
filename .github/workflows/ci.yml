@@ -36,6 +36,7 @@ jobs:
           working-directory: examples/rails_app
       # Uses this checkout of the gem rather than the one on GitHub, so the lockfile's revision is updated, too
       - run: |
+          git -C "$GITHUB_WORKSPACE" checkout -B main
           bundle config set --local local.hotcell-remote "$GITHUB_WORKSPACE"
           bundle config set --local disable_local_branch_check true
           bundle install
