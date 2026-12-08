@@ -29,20 +29,19 @@ jobs:
       run:
         working-directory: examples/rails_app
     steps:
-      # The local override needs the lockfile's revision in the checkout's history
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends libvips42t64 poppler-utils
       - uses: ruby/setup-ruby@v1
         with:
           working-directory: examples/rails_app
-      # Installs this checkout of hotcell-remote instead of the locked revision from GitHub. That rewrites the
-      # lockfile's revision, which bundler-cache's frozen install refuses, so this runs bundle install itself.
-      - run: |
-          git -C "$GITHUB_WORKSPACE" checkout -B main
-          bundle config set --local local.hotcell-remote "$GITHUB_WORKSPACE"
-          bundle config set --local disable_local_branch_check true
+      # Locks the example to the commit under test, which Bundler fetches from GitHub, so the tests and both
+      # images use this pull request's hotcell-remote. Relocking means bundler-cache's frozen install can't be used.
+      - env:
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          sed -i "s|github: \"bensheldon/hotcell-remote\"|&, ref: \"$SHA\"|" Gemfile
+          bundle lock --update hotcell-remote
+          grep -q "revision: $SHA" Gemfile.lock
           bundle install
       - run: bundle exec ruby -Itest -e 'Dir["test/**/*_test.rb"].each { |file| require_relative file }'
       - name: Build and start the service image
