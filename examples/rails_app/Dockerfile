@@ -2,7 +2,7 @@
 # The application's image. It leaves out the hotcell group, and installs none of the tools that the operations
 # run, such as libvips or poppler: the application only sends files to the service.
 
-ARG RUBY_VERSION=3.4
+ARG RUBY_VERSION=4.0.7
 FROM docker.io/library/ruby:$RUBY_VERSION-slim
 
 ENV RAILS_ENV="production" \
