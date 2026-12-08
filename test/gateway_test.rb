@@ -26,4 +26,11 @@ class GatewayTest < ActiveSupport::TestCase
     assert_equal "unavailable", HotCell::Response.parse(response.body.lines.first).failure.code
     assert_equal "\n", response.body.lines.second
   end
+
+  test "accepts any of several comma-separated secrets" do
+    assert_equal 401, gateway(secret: "new, old").post("/work", "HTTP_AUTHORIZATION" => "Bearer new, old").status
+    assert_equal 401, gateway(secret: "new, old").post("/work", "HTTP_AUTHORIZATION" => "Bearer other").status
+    refute_equal 401, gateway(secret: "new, old").post("/work", "HTTP_AUTHORIZATION" => "Bearer new").status
+    refute_equal 401, gateway(secret: "new, old").post("/work", "HTTP_AUTHORIZATION" => "Bearer old").status
+  end
 end

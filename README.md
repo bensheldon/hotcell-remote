@@ -119,7 +119,7 @@ which [`config.ru`](#deploying-the-hot-cell-remote-service) passes in.
 | Setting | Default | Description |
 | --- | --- | --- |
 | `config.hotcell_remote.url` | `ENV["HOTCELL_REMOTE_URL"]` | The service's URL. |
-| `config.hotcell_remote.secret` | `ENV["HOTCELL_REMOTE_SECRET"]` | The shared secret that the application sends as `Authorization: Bearer …`. It must match the service's. |
+| `config.hotcell_remote.secret` | `ENV["HOTCELL_REMOTE_SECRET"]` | The shared secret that the application sends as `Authorization: Bearer …`. It must match one of the service's. Given a comma-separated list, the application sends the first. |
 | `config.hotcell_remote.ca_cert` | `ENV["HOTCELL_REMOTE_CA_CERT"]` | A PEM certificate authority that an `https` service's certificate must chain to, instead of the system's, for a certificate from a private authority. |
 | `config.hotcell_remote.verify_tls` | `ENV["HOTCELL_REMOTE_VERIFY_TLS"] != "false"` | Whether an `https` service's certificate must be valid. Set it to false for a service with a [self-signed certificate](#tls) on a private network; the connection is still encrypted. |
 | `config.hotcell_remote.operations_path` | `hotcell/operations` | The directory of operation files, for [development and test parity](#development-and-test-parity). |
@@ -194,7 +194,7 @@ hotcell/
   Dockerfile.dockerignore
 ```
 
-`config.ru` starts the service, and passes it the secret from the service's environment:
+`config.ru` starts the service, and passes it the secret from the service's environment. The service accepts any of a comma-separated list of secrets, so you can rotate the secret without downtime: set the service to `new,old`, then the application to `new`, then the service to `new`.
 
 ```ruby
 require "hot_cell/remote/service"
