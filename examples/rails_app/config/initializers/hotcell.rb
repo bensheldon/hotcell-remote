@@ -79,9 +79,9 @@ module HotCellActiveStorage
       File.open(file.path, "rb", &)
     end
 
-    def output_tempfile(extension, &block)
+    def output_tempfile(extension, &)
       Tempfile.new(["hotcell", ".#{extension}"], binmode: true).tap do |tempfile|
-        File.open(tempfile.path, "wb", &block)
+        File.open(tempfile.path, "wb", &)
         tempfile.rewind
       end
     end
