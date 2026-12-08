@@ -23,3 +23,31 @@ jobs:
         with:
           bundler-cache: true
       - run: bundle exec rubocop
+  example:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/rails_app
+    steps:
+      # The local override needs the lockfile's revision in the checkout's history
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends libvips42t64 poppler-utils
+      - uses: ruby/setup-ruby@v1
+        with:
+          working-directory: examples/rails_app
+      # Installs this checkout of hotcell-remote instead of the locked revision from GitHub. That rewrites the
+      # lockfile's revision, which bundler-cache's frozen install refuses, so this runs bundle install itself.
+      - run: |
+          git -C "$GITHUB_WORKSPACE" checkout -B main
+          bundle config set --local local.hotcell-remote "$GITHUB_WORKSPACE"
+          bundle config set --local disable_local_branch_check true
+          bundle install
+      - run: bundle exec ruby -Itest -e 'Dir["test/**/*_test.rb"].each { |file| require_relative file }'
+      - name: Build and start the service image
+        run: |
+          docker build -f hotcell/Dockerfile -t hotcell-remote .
+          docker run --detach --publish 8080:8080 --env HOTCELL_REMOTE_SECRET=ci hotcell-remote
+          timeout 30 sh -c 'until curl -sf http://localhost:8080/up; do sleep 1; done'
+      - run: docker build -t example-app .
