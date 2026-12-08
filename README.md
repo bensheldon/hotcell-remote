@@ -189,6 +189,7 @@ hotcell/
   operations/            # your operations
   config.rb              # the cell's limits; optional
   config.ru              # the service
+  puma.rb                # the service's port, and its TLS certificate if it has one
   Dockerfile             # the service's image; build it from the application's root
   Dockerfile.dockerignore
 ```
@@ -316,7 +317,7 @@ platform allows it, too: on Heroku, its URL is public.
 The bearer secret and the uploads cross the network, so on a private network that doesn't encrypt traffic itself,
 serve the service over HTTPS. Bind Puma with a certificate from a private certificate authority, passed in the
 service's environment as PEM, and set `HOTCELL_REMOTE_CA_CERT` on the application to that authority's certificate,
-so the application verifies the service:
+so the application verifies the service. The example's [`hotcell/puma.rb`](examples/rails_app/hotcell/puma.rb) does this:
 
 ```ruby
 if ENV.fetch("TLS_CERT", "").strip.empty?

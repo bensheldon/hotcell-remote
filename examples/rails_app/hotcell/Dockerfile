@@ -32,7 +32,7 @@ WORKDIR /app
 FROM base AS build
 
 RUN apt-get update -qq && \
-    apt-get install -y --no-install-recommends build-essential git pkg-config
+    apt-get install -y --no-install-recommends build-essential git libssl-dev pkg-config
 
 COPY .ruby-version Gemfile Gemfile.lock ./
 RUN bundle install && \
@@ -53,6 +53,4 @@ RUN useradd --uid 10001 --user-group --no-create-home --shell /usr/sbin/nologin 
 
 USER 10001:10001
 
-# -w 0 keeps Puma in single mode, so one gateway starts one cell. The port comes from $PORT, which Heroku sets
-# for each dyno.
-CMD ["sh", "-c", "exec bundle exec puma -w 0 -p \"${PORT:-8080}\" hotcell/config.ru"]
+CMD ["bundle", "exec", "puma", "-C", "hotcell/puma.rb", "hotcell/config.ru"]
