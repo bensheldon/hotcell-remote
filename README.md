@@ -120,6 +120,8 @@ which [`config.ru`](#deploying-the-hot-cell-remote-service) passes in.
 | --- | --- | --- |
 | `config.hotcell_remote.url` | `ENV["HOTCELL_REMOTE_URL"]` | The service's URL. |
 | `config.hotcell_remote.secret` | `ENV["HOTCELL_REMOTE_SECRET"]` | The shared secret that the application sends as `Authorization: Bearer …`. It must match the service's. |
+| `config.hotcell_remote.ca_cert` | `ENV["HOTCELL_REMOTE_CA_CERT"]` | A PEM certificate authority that an `https` service's certificate must chain to, instead of the system's, for a certificate from a private authority. |
+| `config.hotcell_remote.verify_tls` | `ENV["HOTCELL_REMOTE_VERIFY_TLS"] != "false"` | Whether an `https` service's certificate must be valid. Set it to false for a service with a [self-signed certificate](#tls) on a private network; the connection is still encrypted. |
 | `config.hotcell_remote.operations_path` | `hotcell/operations` | The directory of operation files, for [development and test parity](#development-and-test-parity). |
 
 Without a URL, outside development and test, `HotCell::Remote.register` raises `HotCell::Remote::ConfigurationError`,
@@ -187,6 +189,7 @@ hotcell/
   operations/            # your operations
   config.rb              # the cell's limits; optional
   config.ru              # the service
+  puma.rb                # the service's port, and its TLS certificate if it has one
   Dockerfile             # the service's image; build it from the application's root
   Dockerfile.dockerignore
 ```
@@ -308,6 +311,28 @@ The service is reachable over the network, so set `HOTCELL_REMOTE_SECRET` on bot
 service. `config.ru` reads it with `ENV.fetch`, so the service won't start without it. The gateway compares it
 in constant time and refuses any request without it, except `GET /up`. Keep the service private where your
 platform allows it, too: on Heroku, its URL is public.
+
+### TLS
+
+The bearer secret and the uploads cross the network, so on a private network that doesn't encrypt traffic itself,
+serve the service over HTTPS. Bind Puma with a certificate from a private certificate authority, passed in the
+service's environment as PEM, and set `HOTCELL_REMOTE_CA_CERT` on the application to that authority's certificate,
+so the application verifies the service. The example's [`hotcell/puma.rb`](examples/rails_app/hotcell/puma.rb) does this:
+
+```ruby
+if ENV.fetch("TLS_CERT", "").strip.empty?
+  port ENV.fetch("PORT", "8080")
+else
+  ssl_bind "0.0.0.0", ENV.fetch("PORT", "8080"), cert_pem: ENV.fetch("TLS_CERT"), key_pem: ENV.fetch("TLS_KEY")
+end
+```
+
+To encrypt without verifying the service, add the [`localhost`](https://github.com/socketry/localhost) gem to the
+service's bundle and call `ssl_bind` without a certificate: Puma then makes a self-signed one. Set
+`HOTCELL_REMOTE_VERIFY_TLS=false` on the application.
+
+Point `HOTCELL_REMOTE_URL` at `https://…` with the certificate's name as the host. Puma needs OpenSSL's headers
+(`libssl-dev`) when it's installed, or it can't serve HTTPS.
 
 ## The HTTP API
 

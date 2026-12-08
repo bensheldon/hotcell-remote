@@ -25,6 +25,13 @@ module HotCell
       # The shared secret that the service requires, if any.
       attr_accessor :secret
 
+      # A PEM certificate authority that an https service's certificate must chain to, instead of the system's.
+      attr_accessor :ca_cert
+
+      # Whether an https service's certificate must be valid. Without it, the connection is encrypted but
+      # accepts any certificate.
+      attr_accessor :verify_tls
+
       # Whether requests may run in process, with no isolation, when there's no URL. The engine allows it only in
       # development and test.
       attr_accessor :inline
@@ -45,7 +52,7 @@ module HotCell
       def transport
         if url.to_s.strip != ""
           require "hot_cell/remote/transports/http"
-          Transports::Http.new(url, secret: secret.to_s.strip.empty? ? nil : secret)
+          Transports::Http.new(url, secret: secret.to_s.strip.empty? ? nil : secret, ca_cert: ca_cert.to_s.strip.empty? ? nil : ca_cert, verify_tls: verify_tls != false)
         elsif inline
           require "hot_cell/remote/transports/inline"
           Transports::Inline.new(operations_path)

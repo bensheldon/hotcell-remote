@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "openssl"
+
 ENV["RAILS_ENV"] = "test"
 require_relative "dummy/config/environment"
 require "active_support/test_case"
@@ -27,6 +29,22 @@ module ActiveSupport
         hotcell cell
         operation operation
       end
+    end
+
+    # A throwaway certificate and key, as PEM, for a test server to serve HTTPS with.
+    def self_signed_certificate(name = "localhost")
+      key = OpenSSL::PKey::EC.generate("prime256v1")
+      certificate = OpenSSL::X509::Certificate.new
+      certificate.version = 2
+      certificate.serial = OpenSSL::BN.rand(64)
+      certificate.subject = certificate.issuer = OpenSSL::X509::Name.new([["CN", name]])
+      certificate.public_key = key
+      certificate.not_before = Time.now - 60
+      certificate.not_after = Time.now + (10 * 365 * 24 * 60 * 60)
+      extensions = OpenSSL::X509::ExtensionFactory.new(certificate, certificate)
+      certificate.add_extension(extensions.create_extension("subjectAltName", "DNS:#{name}"))
+      certificate.sign(key, "SHA256")
+      { cert: certificate.to_pem, key: key.private_to_pem }
     end
   end
 end
