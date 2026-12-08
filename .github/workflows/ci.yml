@@ -29,7 +29,10 @@ jobs:
       run:
         working-directory: examples/rails_app
     steps:
+      # The local override needs the lockfile's revision in the checkout's history
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends libvips42t64 poppler-utils
       - uses: ruby/setup-ruby@v1
         with:
