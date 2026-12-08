@@ -7,7 +7,7 @@
 # The service is one process tree: Puma runs the gateway, and the gateway starts the Hot Cell as a child
 # process. It listens on $PORT.
 
-ARG RUBY_VERSION=4.0.7
+ARG RUBY_VERSION=4.0.10
 FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
 
 # The tools that your operations run, and nothing else.
