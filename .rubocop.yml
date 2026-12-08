@@ -13,7 +13,7 @@ Metrics:
   Enabled: false
 
 Layout/LineLength:
-  Max: 170
+  Enabled: false
 
 Naming/FileName:
   Exclude:
